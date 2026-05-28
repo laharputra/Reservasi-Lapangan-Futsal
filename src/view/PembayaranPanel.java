@@ -51,14 +51,26 @@ public class PembayaranPanel extends JPanel {
         setBackground(BG_DARK);
         setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JLabel header = new JLabel("  \uD83D\uDCB0  Manajemen Pembayaran");
+        // --- PENAMBAHAN ICON PADA HEADER ---
+        JLabel header = new JLabel(" Manajemen Pembayaran");
         header.setFont(new Font("Segoe UI", Font.BOLD, 22));
         header.setForeground(TEXT_WHITE);
+        
+        try {
+            // Memuat gambar dari folder src/gambar
+            ImageIcon icon = new ImageIcon(getClass().getResource("/gambar/pembayaran.png"));
+            // Memperkecil ukuran icon agar pas dengan ukuran font (28x28 pixel)
+            Image scaled = icon.getImage().getScaledInstance(28, 28, Image.SCALE_SMOOTH); 
+            header.setIcon(new ImageIcon(scaled));
+            header.setIconTextGap(10); // Memberi jarak 10 pixel antara icon dan teks
+        } catch (Exception e) {
+            System.err.println("Gagal memuat ikon pembayaran.png");
+        }
 
         JPanel formWrapper = new JPanel(new BorderLayout());
         formWrapper.setBackground(BG_CARD);
-        formWrapper.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new Color(255, 255, 255, 30), 1, true), new EmptyBorder(20, 20, 20, 20)));
+        // Menghapus LineBorder kaku, cukup gunakan EmptyBorder untuk margin
+        formWrapper.setBorder(new EmptyBorder(20, 20, 20, 20));
 
         JPanel formPanel = new JPanel(new GridBagLayout());
         formPanel.setBackground(BG_CARD);
@@ -110,6 +122,7 @@ public class PembayaranPanel extends JPanel {
         JButton btnHapus = createButton("Hapus", ACCENT_RED);
         JButton btnClear = createButton("Clear", ACCENT_ORANGE);
         JButton btnRefresh = createButton("Refresh", new Color(155, 89, 182));
+        
         btnBayar.addActionListener(e -> bayar());
         btnHapus.addActionListener(e -> hapus());
         btnClear.addActionListener(e -> clearForm());
@@ -117,6 +130,7 @@ public class PembayaranPanel extends JPanel {
             loadData();
             loadReservasiCombo();
         });
+        
         btnPanel.add(btnBayar);
         btnPanel.add(btnHapus);
         btnPanel.add(btnClear);
@@ -143,9 +157,10 @@ public class PembayaranPanel extends JPanel {
                 selectedId = (int) tableModel.getValueAt(table.getSelectedRow(), 0);
             }
         });
+        
         JScrollPane sp = new JScrollPane(table);
-        sp.setBorder(new LineBorder(new Color(255, 255, 255, 30), 1, true));
         sp.getViewport().setBackground(BG_DARK);
+        sp.setBorder(null); // Menghilangkan border kaku pada scrollpane
         add(sp, BorderLayout.CENTER);
 
         loadReservasiCombo();
@@ -235,14 +250,14 @@ public class PembayaranPanel extends JPanel {
         return l;
     }
 
+    // --- PENGATURAN UI YANG TELAH DIOPTIMALKAN ---
     private JTextField createTextField() {
         JTextField tf = new JTextField(15);
         tf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         tf.setBackground(BG_INPUT);
         tf.setForeground(TEXT_WHITE);
         tf.setCaretColor(TEXT_WHITE);
-        tf.setBorder(BorderFactory.createCompoundBorder(new LineBorder(new Color(255, 255, 255, 40), 1, true),
-                new EmptyBorder(8, 10, 8, 10)));
+        // LineBorder manual dihapus agar lengkungan FlatLaf bekerja
         return tf;
     }
 
@@ -251,19 +266,11 @@ public class PembayaranPanel extends JPanel {
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btn.setForeground(Color.WHITE);
         btn.setBackground(color);
-        btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.setPreferredSize(new Dimension(100, 35));
-        btn.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                btn.setBackground(color.brighter());
-            }
-
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                btn.setBackground(color);
-            }
-        });
+        
+        // Memastikan tombol mengikuti gaya melengkung FlatLaf (animasi hover otomatis)
+        btn.putClientProperty("JButton.buttonType", "roundRect");
         return btn;
     }
 
@@ -275,24 +282,29 @@ public class PembayaranPanel extends JPanel {
         t.setSelectionBackground(ACCENT_GREEN.darker());
         t.setSelectionForeground(Color.WHITE);
         t.setGridColor(new Color(255, 255, 255, 20));
+        
         JTableHeader h = t.getTableHeader();
         h.setFont(new Font("Segoe UI", Font.BOLD, 13));
         h.setBackground(TABLE_HEADER_BG);
         h.setForeground(TEXT_WHITE);
         h.setPreferredSize(new Dimension(0, 40));
+        
         DefaultTableCellRenderer r = new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable tbl, Object val, boolean sel, boolean foc, int row,
                     int col) {
                 Component c = super.getTableCellRendererComponent(tbl, val, sel, foc, row, col);
-                if (!sel)
+                // Zebra cross pada tabel
+                if (!sel) {
                     c.setBackground(row % 2 == 0 ? BG_DARK : new Color(22, 33, 62));
+                }
                 setBorder(new EmptyBorder(0, 10, 0, 10));
                 return c;
             }
         };
-        for (int i = 0; i < t.getColumnCount(); i++)
+        for (int i = 0; i < t.getColumnCount(); i++) {
             t.getColumnModel().getColumn(i).setCellRenderer(r);
+        }
         t.getColumnModel().getColumn(0).setPreferredWidth(50);
     }
 }

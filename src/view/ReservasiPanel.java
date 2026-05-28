@@ -74,21 +74,31 @@ public class ReservasiPanel extends JPanel {
         JPanel topPanel = new JPanel(new BorderLayout(0, 8));
         topPanel.setBackground(BG_DARK);
 
-        JLabel header = new JLabel("  \uD83D\uDCC5  Manajemen Reservasi");
+        // --- PENAMBAHAN ICON PADA HEADER ---
+        JLabel header = new JLabel(" Manajemen Reservasi");
         header.setFont(new Font("Segoe UI", Font.BOLD, 22));
         header.setForeground(TEXT_WHITE);
+        
+        try {
+            ImageIcon icon = new ImageIcon(getClass().getResource("/gambar/reservasi.png"));
+            Image scaled = icon.getImage().getScaledInstance(28, 28, Image.SCALE_SMOOTH); 
+            header.setIcon(new ImageIcon(scaled));
+            header.setIconTextGap(10); 
+        } catch (Exception e) {
+            System.err.println("Gagal memuat ikon reservasi.png");
+        }
         topPanel.add(header, BorderLayout.NORTH);
 
         JPanel formWrapper = new JPanel(new BorderLayout(0, 10));
         formWrapper.setBackground(BG_CARD);
-        formWrapper.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(255,255,255,30),1,true), new EmptyBorder(15,20,15,20)));
+        // Menghapus LineBorder kaku, cukup gunakan EmptyBorder
+        formWrapper.setBorder(new EmptyBorder(15, 20, 15, 20));
 
         // === Field Panel ===
         JPanel fieldPanel = new JPanel(new GridBagLayout());
         fieldPanel.setBackground(BG_CARD);
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5,8,5,8);
+        gbc.insets = new Insets(5, 8, 5, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         // Row 0: Pelanggan + Tanggal
@@ -148,13 +158,13 @@ public class ReservasiPanel extends JPanel {
             slotCheckboxes[i].setFont(new Font("Segoe UI", Font.PLAIN, 12));
             slotCheckboxes[i].setBackground(BG_CARD);
             slotCheckboxes[i].setForeground(TEXT_WHITE);
-            slotCheckboxes[i].setFocusPainted(false);
+            // Dihapus setFocusPainted manual
             slotCheckboxes[i].addActionListener(e -> hitungTotal());
             slotPanel.add(slotCheckboxes[i]);
         }
 
         JScrollPane slotScroll = new JScrollPane(slotPanel);
-        slotScroll.setBorder(new LineBorder(new Color(255,255,255,20),1,true));
+        slotScroll.setBorder(null); // FlatLaf scrollpane clean look
         slotScroll.getViewport().setBackground(BG_CARD);
         slotScroll.setPreferredSize(new Dimension(0, 110));
         slotWrapper.add(slotScroll, BorderLayout.CENTER);
@@ -170,12 +180,14 @@ public class ReservasiPanel extends JPanel {
         JButton btnStop = createButton("Stop Timer", ACCENT_ORANGE);
         JButton btnClear = createButton("Clear", new Color(108, 117, 125));
         JButton btnRefresh = createButton("Refresh", new Color(155, 89, 182));
+        
         btnTambah.addActionListener(e -> tambahReservasi());
         btnHapus.addActionListener(e -> hapusReservasi());
         btnMulai.addActionListener(e -> mulaiBooking());
         btnStop.addActionListener(e -> stopBooking());
         btnClear.addActionListener(e -> clearForm());
         btnRefresh.addActionListener(e -> { loadData(); loadComboBoxes(); refreshSlots(); });
+        
         btnPanel.add(btnTambah); btnPanel.add(btnHapus);
         btnPanel.add(btnMulai); btnPanel.add(btnStop);
         btnPanel.add(btnClear); btnPanel.add(btnRefresh);
@@ -197,7 +209,7 @@ public class ReservasiPanel extends JPanel {
             }
         });
         JScrollPane sp = new JScrollPane(table);
-        sp.setBorder(new LineBorder(new Color(255,255,255,30),1,true));
+        sp.setBorder(null); // Menghilangkan border kaku pada scrollpane tabel
         sp.getViewport().setBackground(BG_DARK);
         sp.setPreferredSize(new Dimension(0, 160));
         add(sp, BorderLayout.CENTER);
@@ -215,7 +227,7 @@ public class ReservasiPanel extends JPanel {
         timerContainerPanel.setLayout(new BoxLayout(timerContainerPanel, BoxLayout.Y_AXIS));
         timerContainerPanel.setBackground(BG_DARK);
         JScrollPane timerScroll = new JScrollPane(timerContainerPanel);
-        timerScroll.setBorder(new LineBorder(new Color(255,255,255,30),1,true));
+        timerScroll.setBorder(null); // FlatLaf scrollpane clean look
         timerScroll.getViewport().setBackground(BG_DARK);
         timerScroll.setPreferredSize(new Dimension(0, 80));
         timerWrapper.add(timerScroll, BorderLayout.CENTER);
@@ -233,31 +245,21 @@ public class ReservasiPanel extends JPanel {
         }
     }
 
-    /**
-     * Refresh slot checkboxes berdasarkan lapangan, tanggal, dan pelanggan yang dipilih.
-     * - Slot yang sudah dibooking (Lunas/Aktif) oleh siapapun → disabled + strikethrough merah "(Terisi)"
-     * - Slot yang sudah di-pending oleh pelanggan yang sama → disabled + strikethrough oranye "(Sudah Dipesan)"
-     */
     private void refreshSlots() {
         Lapangan lap = (Lapangan) cmbLapangan.getSelectedItem();
         Pelanggan pel = (Pelanggan) cmbPelanggan.getSelectedItem();
         String tanggal = txtTanggal.getText().trim();
 
-        // Reset semua checkbox
         for (int i = 0; i < slotCheckboxes.length; i++) {
             slotCheckboxes[i].setSelected(false);
             slotCheckboxes[i].setEnabled(true);
             slotCheckboxes[i].setForeground(TEXT_WHITE);
-            // Reset text ke plain (tanpa HTML)
             slotCheckboxes[i].setText(TIME_SLOTS[i]);
         }
 
         if (lap == null || tanggal.isEmpty()) return;
 
-        // Query slot yang sudah dibooking (Lunas/Aktif) oleh siapapun
         Set<String> booked = reservasiCtrl.getBookedSlots(lap.getId(), tanggal);
-
-        // Query slot yang sudah direservasi (Pending/Lunas/Aktif) oleh pelanggan yang sama
         Set<String> pelangganSlots = new HashSet<>();
         if (pel != null) {
             pelangganSlots = reservasiCtrl.getPendingSlotsByPelanggan(pel.getId(), lap.getId(), tanggal);
@@ -265,13 +267,11 @@ public class ReservasiPanel extends JPanel {
 
         for (int i = 0; i < TIME_SLOTS.length; i++) {
             if (booked.contains(TIME_SLOTS[i])) {
-                // Slot sudah dibayar/aktif oleh siapapun → tidak bisa dipilih
                 slotCheckboxes[i].setEnabled(false);
                 slotCheckboxes[i].setSelected(false);
                 slotCheckboxes[i].setForeground(ACCENT_RED);
                 slotCheckboxes[i].setText("<html><s>" + TIME_SLOTS[i] + "</s> (Terisi)</html>");
             } else if (pelangganSlots.contains(TIME_SLOTS[i])) {
-                // Slot sudah di-pending oleh pelanggan yang sama → tidak bisa dipilih lagi
                 slotCheckboxes[i].setEnabled(false);
                 slotCheckboxes[i].setSelected(false);
                 slotCheckboxes[i].setForeground(ACCENT_ORANGE);
@@ -300,7 +300,6 @@ public class ReservasiPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Pilih pelanggan dan lapangan!"); return;
         }
 
-        // Kumpulkan slot yang dipilih
         List<String> selectedSlots = new ArrayList<>();
         for (int i = 0; i < slotCheckboxes.length; i++) {
             if (slotCheckboxes[i].isSelected()) {
@@ -316,7 +315,6 @@ public class ReservasiPanel extends JPanel {
         Lapangan lap = (Lapangan) cmbLapangan.getSelectedItem();
         String tanggal = txtTanggal.getText().trim();
 
-        // Validasi: cek apakah pelanggan sudah punya reservasi di slot yang sama
         Set<String> sudahDipesan = reservasiCtrl.getPendingSlotsByPelanggan(pel.getId(), lap.getId(), tanggal);
         List<String> konflik = new ArrayList<>();
         for (String slot : selectedSlots) {
@@ -334,8 +332,7 @@ public class ReservasiPanel extends JPanel {
         double total = lap.getHargaPerJam() * durasi;
         String jamSlots = String.join(",", selectedSlots);
 
-        Reservasi r = new Reservasi(pel.getId(), lap.getId(), tanggal,
-            jamSlots, total, "Pending");
+        Reservasi r = new Reservasi(pel.getId(), lap.getId(), tanggal, jamSlots, total, "Pending");
         if (reservasiCtrl.add(r)) {
             JOptionPane.showMessageDialog(this, "Reservasi berhasil ditambahkan!\nWaktu: " + jamSlots);
             clearForm(); loadData(); refreshSlots();
@@ -363,9 +360,6 @@ public class ReservasiPanel extends JPanel {
         }
     }
 
-    /**
-     * MULTITHREADING - Mulai timer booking.
-     */
     private void mulaiBooking() {
         if (selectedId == -1) {
             JOptionPane.showMessageDialog(this, "Pilih reservasi dari tabel untuk memulai booking!");
@@ -386,7 +380,6 @@ public class ReservasiPanel extends JPanel {
 
         reservasiCtrl.updateStatus(selectedId, "Aktif");
 
-        // Buat timer card
         JPanel timerCard = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 8));
         timerCard.setBackground(new Color(15, 52, 96));
         timerCard.setBorder(BorderFactory.createCompoundBorder(
@@ -466,7 +459,6 @@ public class ReservasiPanel extends JPanel {
     public void loadData() {
         tableModel.setRowCount(0);
         for (Reservasi r : reservasiCtrl.getAll()) {
-            // Format jam_slots agar rapi di tabel
             String waktu = r.getJamSlots();
             if (waktu != null) waktu = waktu.replace(",", ", ");
             tableModel.addRow(new Object[]{r.getId(), r.getNamaPelanggan(), r.getNamaLapangan(),
@@ -475,44 +467,59 @@ public class ReservasiPanel extends JPanel {
         }
     }
 
-    // === UI Helpers ===
+    // --- UI Helpers Dioptimalkan ---
     private JLabel createLabel(String text) {
-        JLabel l = new JLabel(text); l.setFont(new Font("Segoe UI", Font.BOLD, 12)); l.setForeground(TEXT_GRAY); return l;
+        JLabel l = new JLabel(text); 
+        l.setFont(new Font("Segoe UI", Font.BOLD, 12)); 
+        l.setForeground(TEXT_GRAY); 
+        return l;
     }
+
     private JTextField createTextField() {
         JTextField tf = new JTextField(12);
         tf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tf.setBackground(BG_INPUT); tf.setForeground(TEXT_WHITE); tf.setCaretColor(TEXT_WHITE);
-        tf.setBorder(BorderFactory.createCompoundBorder(new LineBorder(new Color(255,255,255,40),1,true), new EmptyBorder(6,8,6,8)));
+        tf.setBackground(BG_INPUT); 
+        tf.setForeground(TEXT_WHITE); 
+        tf.setCaretColor(TEXT_WHITE);
+        // Menghapus LineBorder agar FlatLaf mengatur border-nya
         return tf;
     }
+
     private JButton createButton(String text, Color color) {
         JButton btn = new JButton(text);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btn.setForeground(Color.WHITE); btn.setBackground(color);
-        btn.setFocusPainted(false); btn.setBorderPainted(false);
+        btn.setForeground(Color.WHITE); 
+        btn.setBackground(color);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.setPreferredSize(new Dimension(115, 33));
-        btn.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent e) { btn.setBackground(color.brighter()); }
-            public void mouseExited(java.awt.event.MouseEvent e) { btn.setBackground(color); }
-        });
+        
+        // Memastikan tombol mengikuti gaya melengkung FlatLaf (animasi hover otomatis)
+        btn.putClientProperty("JButton.buttonType", "roundRect");
         return btn;
     }
+
     private void styleTable(JTable t) {
         t.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        t.setRowHeight(30); t.setBackground(BG_DARK); t.setForeground(TEXT_WHITE);
-        t.setSelectionBackground(ACCENT_BLUE.darker()); t.setSelectionForeground(Color.WHITE);
-        t.setGridColor(new Color(255,255,255,20));
+        t.setRowHeight(30); 
+        t.setBackground(BG_DARK); 
+        t.setForeground(TEXT_WHITE);
+        t.setSelectionBackground(ACCENT_BLUE.darker()); 
+        t.setSelectionForeground(Color.WHITE);
+        t.setGridColor(new Color(255, 255, 255, 20));
+        
         JTableHeader h = t.getTableHeader();
         h.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        h.setBackground(TABLE_HEADER_BG); h.setForeground(TEXT_WHITE);
+        h.setBackground(TABLE_HEADER_BG); 
+        h.setForeground(TEXT_WHITE);
         h.setPreferredSize(new Dimension(0, 34));
+        
         DefaultTableCellRenderer r = new DefaultTableCellRenderer() {
-            @Override public Component getTableCellRendererComponent(JTable tbl, Object val, boolean sel, boolean foc, int row, int col) {
+            @Override 
+            public Component getTableCellRendererComponent(JTable tbl, Object val, boolean sel, boolean foc, int row, int col) {
                 Component c = super.getTableCellRendererComponent(tbl, val, sel, foc, row, col);
-                if (!sel) c.setBackground(row % 2 == 0 ? BG_DARK : new Color(22,33,62));
-                setBorder(new EmptyBorder(0,8,0,8));
+                // Zebra cross pada tabel
+                if (!sel) c.setBackground(row % 2 == 0 ? BG_DARK : new Color(22, 33, 62));
+                setBorder(new EmptyBorder(0, 8, 0, 8));
                 return c;
             }
         };

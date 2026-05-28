@@ -1,5 +1,8 @@
 package view;
 
+// --- TAMBAHAN IMPORT FLATLAF ---
+import com.formdev.flatlaf.FlatDarkLaf; 
+
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
@@ -7,7 +10,7 @@ import java.awt.event.*;
 
 /**
  * MainFrame - Window utama aplikasi dengan sidebar navigation.
- * Menggunakan CardLayout untuk switching antar panel.
+ * Dilengkapi dengan animasi Collapsible Menu dan Welcome Screen.
  */
 public class MainFrame extends JFrame {
 
@@ -27,6 +30,14 @@ public class MainFrame extends JFrame {
     private ReservasiPanel reservasiPanel;
     private PembayaranPanel pembayaranPanel;
 
+    // --- VARIABEL ANIMASI MENU ---
+    private JScrollPane menuClipper;
+    private Timer menuTimer;
+    private boolean isMenuExpanded = false; 
+    private int currentMenuHeight = 0;      
+    private final int MAX_MENU_HEIGHT = 220; 
+    private JButton btnToggleMenu; 
+
     public MainFrame() {
         setTitle("Sistem Reservasi Lapangan Futsal");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -35,6 +46,11 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         getContentPane().setBackground(BG_DARK);
         setLayout(new BorderLayout());
+
+        // --- CUSTOM TITLE BAR FLATLAF ---
+        getRootPane().putClientProperty("JRootPane.titleBarBackground", BG_DARK);
+        getRootPane().putClientProperty("JRootPane.titleBarForeground", TEXT_WHITE);
+        getRootPane().putClientProperty("JRootPane.titleBarShowBorder", false);
 
         initSidebar();
         initContent();
@@ -47,7 +63,7 @@ public class MainFrame extends JFrame {
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
         sidebar.setBackground(SIDEBAR_BG);
         sidebar.setPreferredSize(new Dimension(230, 0));
-        sidebar.setBorder(new MatteBorder(0, 0, 0, 1, new Color(255, 255, 255, 20)));
+        sidebar.setBorder(null); 
 
         // Logo / Title
         JPanel logoPanel = new JPanel(new BorderLayout());
@@ -72,31 +88,60 @@ public class MainFrame extends JFrame {
 
         // Separator
         JSeparator sep = new JSeparator();
-        sep.setMaximumSize(new Dimension(230, 2));
-        sep.setForeground(new Color(255, 255, 255, 30));
+        sep.setMaximumSize(new Dimension(190, 2)); 
+        sep.setForeground(new Color(255, 255, 255, 20));
         sidebar.add(sep);
 
-        sidebar.add(Box.createVerticalStrut(15));
+        sidebar.add(Box.createVerticalStrut(20)); 
 
-        // Menu label
-        JLabel lblMenu = new JLabel("   MENU UTAMA");
-        lblMenu.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        lblMenu.setForeground(TEXT_GRAY);
-        lblMenu.setMaximumSize(new Dimension(230, 25));
-        sidebar.add(lblMenu);
+        // --- TOMBOL TOGGLE (DROPDOWN MENU) ---
+        JPanel menuLabelWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+        menuLabelWrapper.setBackground(SIDEBAR_BG);
+        menuLabelWrapper.setMaximumSize(new Dimension(230, 35));
+        
+        btnToggleMenu = new JButton("\u25BC  MENU UTAMA"); 
+        btnToggleMenu.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnToggleMenu.setForeground(TEXT_WHITE); 
+        btnToggleMenu.setBackground(SIDEBAR_BG);
+        btnToggleMenu.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnToggleMenu.setFocusPainted(false);
+        btnToggleMenu.setBorderPainted(false); 
+        btnToggleMenu.setContentAreaFilled(false);
+        
+        btnToggleMenu.addActionListener(e -> toggleMenuAnimation());
+
+        menuLabelWrapper.add(btnToggleMenu);
+        sidebar.add(menuLabelWrapper);
         sidebar.add(Box.createVerticalStrut(5));
 
-        // Nav buttons
-        JButton btnPelanggan = createNavButton("\uD83D\uDC65  Pelanggan", "pelanggan");
-        JButton btnLapangan = createNavButton("\u26BD  Lapangan", "lapangan");
-        JButton btnReservasi = createNavButton("\uD83D\uDCC5  Reservasi", "reservasi");
-        JButton btnPembayaran = createNavButton("\uD83D\uDCB0  Pembayaran", "pembayaran");
+        // --- KOTAK DALAM UNTUK TOMBOL-TOMBOL MENU ---
+        JPanel innerMenuPanel = new JPanel();
+        innerMenuPanel.setLayout(new BoxLayout(innerMenuPanel, BoxLayout.Y_AXIS));
+        innerMenuPanel.setBackground(SIDEBAR_BG);
 
-        sidebar.add(btnPelanggan);
-        sidebar.add(btnLapangan);
-        sidebar.add(btnReservasi);
-        sidebar.add(btnPembayaran);
+        JButton btnPelanggan = createNavButton("Pelanggan", "/gambar/pelanggan.png", "pelanggan", "Manajemen Data Pelanggan");
+        JButton btnLapangan  = createNavButton("Lapangan", "/gambar/lapangan.png", "lapangan", "Manajemen Data Lapangan");
+        JButton btnReservasi = createNavButton("Reservasi", "/gambar/reservasi.png", "reservasi", "Manajemen Jadwal Reservasi");
+        JButton btnPembayaran= createNavButton("Pembayaran", "/gambar/pembayaran.png", "pembayaran", "Manajemen Transaksi Pembayaran");
 
+        innerMenuPanel.add(btnPelanggan);
+        innerMenuPanel.add(Box.createVerticalStrut(5)); 
+        innerMenuPanel.add(btnLapangan);
+        innerMenuPanel.add(Box.createVerticalStrut(5));
+        innerMenuPanel.add(btnReservasi);
+        innerMenuPanel.add(Box.createVerticalStrut(5));
+        innerMenuPanel.add(btnPembayaran);
+
+        // --- KOTAK PEMOTONG (CLIPPER) UNTUK ANIMASI ---
+        menuClipper = new JScrollPane(innerMenuPanel);
+        menuClipper.setBorder(null);
+        menuClipper.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        menuClipper.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+        
+        menuClipper.setPreferredSize(new Dimension(230, 0));
+        menuClipper.setMaximumSize(new Dimension(230, 0));
+        
+        sidebar.add(menuClipper);
         sidebar.add(Box.createVerticalGlue());
 
         // Footer info
@@ -110,8 +155,8 @@ public class MainFrame extends JFrame {
 
         add(sidebar, BorderLayout.WEST);
 
-        // Set default active
-        setActiveButton(btnPelanggan);
+        // CATATAN: setActiveButton(btnPelanggan) dihapus agar saat pertama kali run, 
+        // tidak ada tombol menu yang berwarna hijau (karena yang aktif adalah halaman Welcome).
     }
 
     private void initContent() {
@@ -119,33 +164,116 @@ public class MainFrame extends JFrame {
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(BG_DARK);
 
+        // --- MEMBUAT PANEL WELCOME SCREEN ---
+        JPanel welcomePanel = new JPanel(new GridBagLayout()); // Gunakan GridBagLayout agar posisi pas di tengah
+        welcomePanel.setBackground(BG_DARK);
+
+        // Ikon bola besar
+        JLabel lblWelcomeIcon = new JLabel("\u26BD"); 
+        lblWelcomeIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 80));
+        lblWelcomeIcon.setForeground(new Color(76, 175, 80));
+
+        // Teks sambutan
+        JLabel lblWelcomeText = new JLabel("<html><center><h1 style='color:#ECF0F1; margin-bottom:0;'>Selamat Datang!</h1><p style='color:#95A5A6; font-size:14px; margin-top:5px;'>Sistem Manajemen Reservasi Lapangan Futsal</p><p style='color:#95A5A6; font-size:12px; margin-top:30px;'><i>Silakan klik <b>▼ MENU UTAMA</b> di sebelah kiri untuk memulai</i></p></center></html>");
+        lblWelcomeText.setHorizontalAlignment(SwingConstants.CENTER);
+
+        // Menggabungkan ikon dan teks ke dalam kontainer yang tersusun vertikal
+        JPanel centerContainer = new JPanel();
+        centerContainer.setLayout(new BoxLayout(centerContainer, BoxLayout.Y_AXIS));
+        centerContainer.setBackground(BG_DARK);
+        
+        lblWelcomeIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblWelcomeText.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        centerContainer.add(lblWelcomeIcon);
+        centerContainer.add(Box.createVerticalStrut(10));
+        centerContainer.add(lblWelcomeText);
+
+        welcomePanel.add(centerContainer); // Memasukkan ke tengah layar
+
+        // --- INISIALISASI PANEL LAINNYA ---
         pelangganPanel = new PelangganPanel();
         lapanganPanel = new LapanganPanel();
         reservasiPanel = new ReservasiPanel();
         pembayaranPanel = new PembayaranPanel();
 
+        // Mendaftarkan semua panel ke dalam CardLayout
+        contentPanel.add(welcomePanel, "welcome"); // Tambahkan panel welcome
         contentPanel.add(pelangganPanel, "pelanggan");
         contentPanel.add(lapanganPanel, "lapangan");
         contentPanel.add(reservasiPanel, "reservasi");
         contentPanel.add(pembayaranPanel, "pembayaran");
 
         add(contentPanel, BorderLayout.CENTER);
-
-        cardLayout.show(contentPanel, "pelanggan");
+        
+        // SET DEFAULT VIEW KE WELCOME SCREEN
+        cardLayout.show(contentPanel, "welcome"); 
     }
 
-    private JButton createNavButton(String text, String cardName) {
+    private void toggleMenuAnimation() {
+        if (menuTimer != null && menuTimer.isRunning()) return; 
+
+        menuTimer = new Timer(10, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (isMenuExpanded) {
+                    currentMenuHeight -= 15; 
+                    if (currentMenuHeight <= 0) {
+                        currentMenuHeight = 0;
+                        isMenuExpanded = false;
+                        btnToggleMenu.setText("\u25BC  MENU UTAMA"); 
+                        menuTimer.stop();
+                    }
+                } else {
+                    currentMenuHeight += 15; 
+                    if (currentMenuHeight >= MAX_MENU_HEIGHT) {
+                        currentMenuHeight = MAX_MENU_HEIGHT;
+                        isMenuExpanded = true;
+                        btnToggleMenu.setText("\u25B2  MENU UTAMA"); 
+                        menuTimer.stop();
+                    }
+                }
+                
+                menuClipper.setPreferredSize(new Dimension(230, currentMenuHeight));
+                menuClipper.setMaximumSize(new Dimension(230, currentMenuHeight));
+                
+                if (menuClipper.getParent() != null) {
+                    menuClipper.getParent().revalidate();
+                    menuClipper.getParent().repaint();
+                }
+            }
+        });
+        menuTimer.start();
+    }
+
+    private JButton createNavButton(String text, String iconPath, String cardName, String tooltipText) {
         JButton btn = new JButton(text);
+        
+        try {
+            ImageIcon originalIcon = new ImageIcon(getClass().getResource(iconPath));
+            Image scaledImage = originalIcon.getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH);
+            btn.setIcon(new ImageIcon(scaledImage));
+            btn.setIconTextGap(12);
+        } catch (Exception e) {
+            System.err.println("Gagal memuat ikon: " + iconPath);
+        }
+
         btn.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         btn.setForeground(TEXT_WHITE);
         btn.setBackground(SIDEBAR_BG);
         btn.setHorizontalAlignment(SwingConstants.LEFT);
         btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
+        btn.setBorderPainted(false); 
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setMaximumSize(new Dimension(230, 45));
-        btn.setPreferredSize(new Dimension(230, 45));
-        btn.setBorder(new EmptyBorder(0, 20, 0, 0));
+        
+        btn.setMaximumSize(new Dimension(190, 45)); 
+        btn.setPreferredSize(new Dimension(190, 45));
+        
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setBorder(new EmptyBorder(0, 15, 0, 0));
+
+        btn.setToolTipText(tooltipText);
+        btn.putClientProperty("JButton.buttonType", "roundRect"); 
 
         btn.addMouseListener(new MouseAdapter() {
             @Override
@@ -165,7 +293,7 @@ public class MainFrame extends JFrame {
         btn.addActionListener(e -> {
             cardLayout.show(contentPanel, cardName);
             setActiveButton(btn);
-            // Refresh data when switching tabs
+            
             switch (cardName) {
                 case "pelanggan": pelangganPanel.loadData(); break;
                 case "lapangan": lapanganPanel.loadData(); break;
@@ -181,9 +309,12 @@ public class MainFrame extends JFrame {
         if (activeButton != null) {
             activeButton.setBackground(SIDEBAR_BG);
             activeButton.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+            activeButton.setForeground(TEXT_WHITE);
         }
+        
         activeButton = btn;
         activeButton.setBackground(SIDEBAR_ACTIVE);
         activeButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        activeButton.setForeground(Color.WHITE); 
     }
 }
