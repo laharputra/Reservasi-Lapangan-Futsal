@@ -9,20 +9,19 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
-import java.util.List;
 
 public class LapanganPanel extends JPanel {
 
+    // --- WARNA DIKEMBALIKAN LENGKAP ---
     private static final Color BG_DARK = new Color(26, 26, 46);
     private static final Color BG_CARD = new Color(30, 39, 73);
-    private static final Color BG_INPUT = new Color(22, 33, 62);
+    private static final Color BG_INPUT = new Color(22, 33, 62); 
     private static final Color ACCENT_GREEN = new Color(76, 175, 80);
     private static final Color ACCENT_RED = new Color(231, 76, 60);
     private static final Color ACCENT_BLUE = new Color(52, 152, 219);
     private static final Color ACCENT_ORANGE = new Color(243, 156, 18);
     private static final Color TEXT_WHITE = new Color(236, 240, 241);
-    private static final Color TEXT_GRAY = new Color(149, 165, 166);
-    private static final Color TABLE_HEADER_BG = new Color(15, 52, 96);
+    private static final Color TABLE_HEADER_BG = new Color(15, 52, 96); 
 
     private JTextField txtNama, txtHarga;
     private JComboBox<String> cmbJenis, cmbStatus;
@@ -42,40 +41,51 @@ public class LapanganPanel extends JPanel {
         setBackground(BG_DARK);
         setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JLabel header = new JLabel("  \u26BD  Manajemen Data Lapangan");
+        // --- PENAMBAHAN ICON PADA HEADER ---
+        JLabel header = new JLabel(" Manajemen Data Lapangan");
         header.setFont(new Font("Segoe UI", Font.BOLD, 22));
         header.setForeground(TEXT_WHITE);
+        
+        try {
+            // Memuat gambar dari folder src/gambar
+            ImageIcon icon = new ImageIcon(getClass().getResource("/gambar/lapangan.png"));
+            // Memperkecil ukuran icon agar pas dengan ukuran font (28x28 pixel)
+            Image scaled = icon.getImage().getScaledInstance(28, 28, Image.SCALE_SMOOTH); 
+            header.setIcon(new ImageIcon(scaled));
+            header.setIconTextGap(10); // Memberi jarak 10 pixel antara icon dan teks
+        } catch (Exception e) {
+            System.err.println("Gagal memuat ikon lapangan.png");
+        }
 
         JPanel formWrapper = new JPanel(new BorderLayout());
         formWrapper.setBackground(BG_CARD);
-        formWrapper.setBorder(BorderFactory.createCompoundBorder(
-            new LineBorder(new Color(255,255,255,30),1,true), new EmptyBorder(20,20,20,20)));
+        formWrapper.setBorder(new EmptyBorder(20, 20, 20, 20));
 
         JPanel formPanel = new JPanel(new GridBagLayout());
         formPanel.setBackground(BG_CARD);
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8,10,8,10);
+        gbc.insets = new Insets(8, 10, 8, 10);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        gbc.gridx=0; gbc.gridy=0; gbc.weightx=0;
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
         formPanel.add(createLabel("Nama Lapangan"), gbc);
-        gbc.gridx=1; gbc.weightx=1;
+        gbc.gridx = 1; gbc.weightx = 1;
         txtNama = createTextField(); formPanel.add(txtNama, gbc);
 
-        gbc.gridx=2; gbc.weightx=0;
+        gbc.gridx = 2; gbc.weightx = 0;
         formPanel.add(createLabel("Jenis"), gbc);
-        gbc.gridx=3; gbc.weightx=1;
+        gbc.gridx = 3; gbc.weightx = 1;
         cmbJenis = createComboBox(new String[]{"Vinyl", "Rumput Sintetis", "Semen", "Vinyl Premium", "Parquette"});
         formPanel.add(cmbJenis, gbc);
 
-        gbc.gridx=0; gbc.gridy=1; gbc.weightx=0; gbc.gridwidth=1;
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0; gbc.gridwidth = 1;
         formPanel.add(createLabel("Harga/Jam (Rp)"), gbc);
-        gbc.gridx=1; gbc.weightx=1;
+        gbc.gridx = 1; gbc.weightx = 1;
         txtHarga = createTextField(); formPanel.add(txtHarga, gbc);
 
-        gbc.gridx=2; gbc.weightx=0;
+        gbc.gridx = 2; gbc.weightx = 0;
         formPanel.add(createLabel("Status"), gbc);
-        gbc.gridx=3; gbc.weightx=1;
+        gbc.gridx = 3; gbc.weightx = 1;
         cmbStatus = createComboBox(new String[]{"Tersedia", "Dipakai", "Maintenance"});
         formPanel.add(cmbStatus, gbc);
 
@@ -87,10 +97,12 @@ public class LapanganPanel extends JPanel {
         JButton btnEdit = createButton("Update", ACCENT_BLUE);
         JButton btnHapus = createButton("Hapus", ACCENT_RED);
         JButton btnClear = createButton("Clear", ACCENT_ORANGE);
+        
         btnTambah.addActionListener(e -> tambahData());
         btnEdit.addActionListener(e -> updateData());
         btnHapus.addActionListener(e -> hapusData());
         btnClear.addActionListener(e -> clearForm());
+        
         buttonPanel.add(btnTambah); buttonPanel.add(btnEdit);
         buttonPanel.add(btnHapus); buttonPanel.add(btnClear);
         formWrapper.add(buttonPanel, BorderLayout.SOUTH);
@@ -107,6 +119,7 @@ public class LapanganPanel extends JPanel {
         };
         table = new JTable(tableModel);
         styleTable(table);
+        
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && table.getSelectedRow() != -1) {
                 int row = table.getSelectedRow();
@@ -117,9 +130,10 @@ public class LapanganPanel extends JPanel {
                 cmbStatus.setSelectedItem(tableModel.getValueAt(row, 4));
             }
         });
+        
         JScrollPane sp = new JScrollPane(table);
-        sp.setBorder(new LineBorder(new Color(255,255,255,30),1,true));
         sp.getViewport().setBackground(BG_DARK);
+        sp.setBorder(null); // Menghilangkan border kaku pada scrollpane
         add(sp, BorderLayout.CENTER);
     }
 
@@ -172,56 +186,72 @@ public class LapanganPanel extends JPanel {
     }
 
     private JLabel createLabel(String text) {
-        JLabel l = new JLabel(text); l.setFont(new Font("Segoe UI", Font.BOLD, 13)); l.setForeground(new Color(149,165,166)); return l;
+        JLabel l = new JLabel(text); 
+        l.setFont(new Font("Segoe UI", Font.BOLD, 13)); 
+        l.setForeground(new Color(149, 165, 166)); 
+        return l;
     }
 
+    // --- PENGATURAN UI YANG TELAH DIOPTIMALKAN ---
     private JTextField createTextField() {
         JTextField tf = new JTextField(15);
         tf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        tf.setBackground(BG_INPUT); tf.setForeground(TEXT_WHITE); tf.setCaretColor(TEXT_WHITE);
-        tf.setBorder(BorderFactory.createCompoundBorder(new LineBorder(new Color(255,255,255,40),1,true), new EmptyBorder(8,10,8,10)));
+        tf.setBackground(BG_INPUT); 
+        tf.setForeground(TEXT_WHITE);
+        tf.setCaretColor(TEXT_WHITE);
         return tf;
     }
 
     private JComboBox<String> createComboBox(String[] items) {
         JComboBox<String> cb = new JComboBox<>(items);
         cb.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cb.setBackground(BG_INPUT); cb.setForeground(TEXT_WHITE);
+        cb.setBackground(BG_INPUT); 
+        cb.setForeground(TEXT_WHITE);
         return cb;
     }
 
     private JButton createButton(String text, Color color) {
         JButton btn = new JButton(text);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btn.setForeground(Color.WHITE); btn.setBackground(color);
-        btn.setFocusPainted(false); btn.setBorderPainted(false);
+        btn.setForeground(Color.WHITE); 
+        btn.setBackground(color);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btn.setPreferredSize(new Dimension(100, 35));
-        btn.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent e) { btn.setBackground(color.brighter()); }
-            public void mouseExited(java.awt.event.MouseEvent e) { btn.setBackground(color); }
-        });
+        
+        btn.putClientProperty("JButton.buttonType", "roundRect");
         return btn;
     }
 
     private void styleTable(JTable t) {
         t.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        t.setRowHeight(35); t.setBackground(BG_DARK); t.setForeground(TEXT_WHITE);
-        t.setSelectionBackground(ACCENT_GREEN.darker()); t.setSelectionForeground(Color.WHITE);
-        t.setGridColor(new Color(255,255,255,20));
+        t.setRowHeight(35); 
+        t.setBackground(BG_DARK); 
+        t.setForeground(TEXT_WHITE);
+        t.setSelectionBackground(ACCENT_GREEN.darker()); 
+        t.setSelectionForeground(Color.WHITE);
+        t.setGridColor(new Color(255, 255, 255, 20));
+        
         JTableHeader h = t.getTableHeader();
         h.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        h.setBackground(TABLE_HEADER_BG); h.setForeground(TEXT_WHITE);
+        h.setBackground(TABLE_HEADER_BG); 
+        h.setForeground(TEXT_WHITE);
         h.setPreferredSize(new Dimension(0, 40));
+        
         DefaultTableCellRenderer r = new DefaultTableCellRenderer() {
-            @Override public Component getTableCellRendererComponent(JTable tbl, Object val, boolean sel, boolean foc, int row, int col) {
+            @Override 
+            public Component getTableCellRendererComponent(JTable tbl, Object val, boolean sel, boolean foc, int row, int col) {
                 Component c = super.getTableCellRendererComponent(tbl, val, sel, foc, row, col);
-                if (!sel) c.setBackground(row % 2 == 0 ? BG_DARK : new Color(22,33,62));
-                setBorder(new EmptyBorder(0,10,0,10));
+                if (!sel) {
+                    c.setBackground(row % 2 == 0 ? BG_DARK : new Color(22, 33, 62));
+                }
+                setBorder(new EmptyBorder(0, 10, 0, 10));
                 return c;
             }
         };
-        for (int i = 0; i < t.getColumnCount(); i++) t.getColumnModel().getColumn(i).setCellRenderer(r);
+        
+        for (int i = 0; i < t.getColumnCount(); i++) {
+            t.getColumnModel().getColumn(i).setCellRenderer(r);
+        }
         t.getColumnModel().getColumn(0).setPreferredWidth(50);
     }
 }
